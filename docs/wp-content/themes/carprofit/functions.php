@@ -123,4 +123,77 @@ add_action( 'customize_register', function ( $customizer ) {
     );
 } );
 
+/**
+ * Append a honeypot field to every Contact Form 7 form.
+ */
+add_filter( 'wpcf7_form_elements', function ( $form ) {
+	if ( strpos( $form, 'name="carprofit_hp"' ) !== false ) {
+		return $form;
+	}
+
+	$honeypot = '<span class="carprofit-hp"><input type="text" name="carprofit_hp" value="" autocomplete="off" tabindex="-1" aria-hidden="true"></span>';
+
+	return $form . $honeypot;
+} );
+
+/**
+ * Register hidden timestamp field for CF7 forms.
+ */
+add_filter( 'wpcf7_form_hidden_fields', function ( $hidden_fields ) {
+	$hidden_fields['carprofit_ts'] = '';
+
+	return $hidden_fields;
+} );
+
+/**
+ * Determine if submission should be blocked by anti-spam checks.
+ */
+function carprofit_cf7_should_block( $posted_data ) {
+	if ( empty( $posted_data ) || ! is_array( $posted_data ) ) {
+		return false;
+	}
+
+	if ( ! empty( $posted_data['carprofit_hp'] ) ) {
+		return true;
+	}
+
+	$timestamp_raw = isset( $posted_data['carprofit_ts'] ) ? absint( $posted_data['carprofit_ts'] ) : 0;
+
+	if ( $timestamp_raw <= 0 ) {
+		return true;
+	}
+
+	$submitted_at = (int) floor( $timestamp_raw / 1000 );
+
+	if ( $submitted_at <= 0 ) {
+		return true;
+	}
+
+	$min_seconds = (int) apply_filters( 'carprofit_cf7_min_submit_seconds', 3);
+	$elapsed     = time() - $submitted_at;
+
+	return $elapsed < $min_seconds;
+}
+
+/**
+ * Flag suspicious submissions as spam so CF7 will stop processing them.
+ */
+add_filter( 'wpcf7_spam', function ( $is_spam, $submission ) {
+	if ( $is_spam || ! $submission instanceof WPCF7_Submission ) {
+		return $is_spam;
+	}
+
+	$posted_data = $submission->get_posted_data();
+
+	return carprofit_cf7_should_block( $posted_data ) ? true : false;
+}, 10, 2 );
+
+add_filter( 'wpcf7_display_message', function ( $message, $status ) {
+	if ( 'spam' === $status ) {
+		return __( 'Ваша заявка не прошла антиспам-проверку. Попробуйте ещё раз.', 'carprofit' );
+	}
+
+	return $message;
+}, 10, 2 );
+
 ?>

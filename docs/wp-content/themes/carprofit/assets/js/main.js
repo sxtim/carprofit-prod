@@ -53,6 +53,7 @@ const modalBuyback = document.getElementById("modal-buyback");
 btnsBuyback.forEach((btns) => {
    btns.addEventListener("click", () => {
        modalBuyback.classList.add("modal-open");
+       carprofitResetCf7Timestamps(modalBuyback);
    });
 });
 
@@ -106,6 +107,50 @@ multibutton.addEventListener("click", () => {
 let inputs = document.querySelectorAll('input[type="tel"]');
 let im = new Inputmask('+7 (999) 999-99-99');
 im.mask(inputs);
+
+function carprofitSetTimestamp(input) {
+    if (!input || input.dataset.carprofitTsSet === "1") {
+        return;
+    }
+
+    input.value = Date.now().toString();
+    input.dataset.carprofitTsSet = "1";
+}
+
+function carprofitResetCf7Timestamps(scope = document) {
+    if (!scope || !scope.querySelectorAll) {
+        return;
+    }
+
+    scope.querySelectorAll('form.wpcf7-form input[name="carprofit_ts"]').forEach((input) => {
+        input.value = "";
+        delete input.dataset.carprofitTsSet;
+    });
+}
+
+function carprofitInitCf7Timestamps() {
+    document.querySelectorAll('form.wpcf7-form').forEach((form) => {
+        const tsInput = form.querySelector('input[name="carprofit_ts"]');
+
+        if (!tsInput) {
+            return;
+        }
+
+        form.addEventListener('focusin', () => {
+            carprofitSetTimestamp(tsInput);
+        });
+
+        form.addEventListener('submit', () => {
+            carprofitSetTimestamp(tsInput);
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', carprofitInitCf7Timestamps);
+
+document.addEventListener('wpcf7submit', (event) => {
+    carprofitResetCf7Timestamps(event.target);
+});
 
 
 // let tel = document.querySelector("#tel");

@@ -29,6 +29,19 @@ a {
   color: inherit;
 }
 
+.carprofit-hp {
+  position: absolute;
+  left: -5000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.carprofit-hp input {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .wrapper {
   min-height: 100%;
   display: flex;
@@ -2028,7 +2041,6 @@ input[type="text"]::placeholder {
 .rekvizity__table {
   margin: 40px auto;
 }
-
 
 
 
